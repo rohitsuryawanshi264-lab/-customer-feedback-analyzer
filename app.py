@@ -3,147 +3,220 @@ import streamlit as st
 import pandas as pd
 import joblib
 import re
-import nltk
 import matplotlib.pyplot as plt
+import seaborn as sns
 
-from nltk.corpus import stopwords
-
-# Download stopwords if required
-try:
-    STOP_WORDS = set(stopwords.words("english"))
-except LookupError:
-    nltk.download("stopwords", quiet=True)
-    STOP_WORDS = set(stopwords.words("english"))
-
-# Load trained ML model
-model_data = joblib.load("customer_feedback_model.pkl")
-
-model = model_data["model"]
-vectorizer = model_data["vectorizer"]
-model_name = model_data["model_name"]
-
-# Page settings
+# ---------------- PAGE CONFIG ----------------
 st.set_page_config(
     page_title="Customer Feedback Analyzer",
     page_icon="📊",
     layout="wide"
 )
 
-# Store review history
+# ---------------- LOAD MODEL ----------------
+@st.cache_resource
+def load_model():
+    return joblib.load("customer_feedback_model.pkl")
+
+model_data = load_model()
+
+model = model_data["model"]
+vectorizer = model_data["vectorizer"]
+model_name = model_data["model_name"]
+performance = model_data["performance"]
+cm = model_data["confusion_matrix"]
+
+# ---------------- TEXT CLEANING ----------------
+def clean_text(text):
+    text = text.lower()
+    text = re.sub(r'[^a-zA-Z\s]', '', text)
+    return text
+
+# ---------------- SESSION HISTORY ----------------
 if "history" not in st.session_state:
     st.session_state.history = []
 
-# Clean review text
-def clean_text(text):
-    text = text.lower()
-    text = re.sub(r'[^a-z\s]', '', text)
-    words = text.split()
-    words = [word for word in words if word not in STOP_WORDS]
-    return " ".join(words)
+# ---------------- CUSTOM DESIGN ----------------
+st.markdown("""
+<style>
+.main {
+    background-color: #f5f7fb;
+}
+.title {
+    font-size: 35px;
+    font-weight: bold;
+    color: #243b55;
+}
+.subtitle {
+    color: #64748b;
+    font-size: 16px;
+}
+</style>
+""", unsafe_allow_html=True)
 
-# Predict sentiment
-def predict_sentiment(review):
-    cleaned = clean_text(review)
-    review_vector = vectorizer.transform([cleaned])
-    prediction = model.predict(review_vector)[0]
+# ---------------- HEADER ----------------
+st.markdown(
+    '<p class="title">📊 Customer Feedback Analyzer</p>',
+    unsafe_allow_html=True
+)
 
-    return "Positive" if prediction == 1 else "Negative"
-
-# Website heading
-st.title("📊 Customer Feedback Analyzer")
-
-st.write(
-    "Analyze customer reviews using Artificial Intelligence "
-    "and Machine Learning."
+st.markdown(
+    '<p class="subtitle">AI-powered customer review sentiment analysis dashboard</p>',
+    unsafe_allow_html=True
 )
 
 st.divider()
 
-# Model details
-st.subheader("Machine Learning Model")
-st.info(f"Selected Model: {model_name}")
-
-# Review input
-st.subheader("Analyze Customer Feedback")
-
-review = st.text_area(
-    "Enter your customer review:",
-    placeholder="Example: The product quality is excellent!"
+# ---------------- SIDEBAR ----------------
+st.sidebar.title("About Project")
+st.sidebar.write(
+    "This project uses Machine Learning and "
+    "Natural Language Processing to classify "
+    "customer reviews as Positive or Negative."
 )
 
-if st.button("Analyze Feedback", type="primary"):
+st.sidebar.subheader("Selected ML Model")
+st.sidebar.success(model_name)
 
+# ---------------- REVIEW ANALYSIS ----------------
+st.subheader("🔍 Analyze Customer Review")
+
+sample_reviews = {
+    "Positive Sample": "The product is excellent and I am very happy with it.",
+    "Negative Sample": "The product is terrible and I am disappointed.",
+    "Neutral-style Sample": "The product arrived today and I have used it once."
+}
+
+selected_sample = st.selectbox(
+    "Choose a sample review (optional)",
+    ["Write your own review"] + list(sample_reviews.keys())
+)
+
+if selected_sample != "Write your own review":
+    review = st.text_area(
+        "Enter customer review",
+        value=sample_reviews[selected_sample]
+    )
+else:
+    review = st.text_area(
+        "Enter customer review",
+        placeholder="Type or paste a customer review here..."
+    )
+
+if st.button("Analyze Sentiment", type="primary"):
     if review.strip():
 
-        sentiment = predict_sentiment(review)
+        cleaned_review = clean_text(review)
+        transformed_review = vectorizer.transform([cleaned_review])
+
+        prediction = model.predict(transformed_review)[0]
+        probability = model.predict_proba(transformed_review)[0]
+
+        sentiment = "Positive" if prediction == 1 else "Negative"
+        confidence = max(probability) * 100
+
+        if sentiment == "Positive":
+            st.success(f"Positive Review 😊 | Confidence: {confidence:.2f}%")
+        else:
+            st.error(f"Negative Review ☹️ | Confidence: {confidence:.2f}%")
 
         st.session_state.history.append({
             "Review": review,
-            "Sentiment": sentiment
+            "Sentiment": sentiment,
+            "Confidence": round(confidence, 2)
         })
-
-        if sentiment == "Positive":
-            st.success("😊 Positive Customer Feedback")
-        else:
-            st.error("😞 Negative Customer Feedback")
 
     else:
         st.warning("Please enter a customer review.")
 
 st.divider()
 
-# Analytics dashboard
-st.subheader("📈 Feedback Analytics")
+# ---------------- FEEDBACK SUMMARY ----------------
+st.subheader("📈 Feedback Summary")
 
-history = st.session_state.history
+history_df = pd.DataFrame(st.session_state.history)
 
-positive = sum(
-    item["Sentiment"] == "Positive" for item in history
-)
+total = len(history_df)
+positive = 0
+negative = 0
 
-negative = sum(
-    item["Sentiment"] == "Negative" for item in history
-)
+if total > 0:
+    positive = (history_df["Sentiment"] == "Positive").sum()
+    negative = (history_df["Sentiment"] == "Negative").sum()
 
 col1, col2, col3 = st.columns(3)
 
-col1.metric("Total Reviews", len(history))
+col1.metric("Total Reviews", total)
 col2.metric("Positive Reviews", positive)
 col3.metric("Negative Reviews", negative)
 
-# Sentiment chart
-if history:
-
-    chart_data = pd.DataFrame({
-        "Sentiment": ["Positive", "Negative"],
-        "Count": [positive, negative]
-    })
-
+if total > 0:
+    st.subheader("Sentiment Distribution")
     fig, ax = plt.subplots()
-
-    ax.bar(
-        chart_data["Sentiment"],
-        chart_data["Count"]
+    history_df["Sentiment"].value_counts().plot(
+        kind="bar", ax=ax
     )
-
-    ax.set_title("Customer Sentiment Distribution")
+    ax.set_xlabel("Sentiment")
     ax.set_ylabel("Number of Reviews")
-
     st.pyplot(fig)
+    plt.close(fig)
 
-    # Review history
-    st.subheader("📝 Customer Feedback History")
+    st.subheader("Feedback History")
+    st.dataframe(history_df, use_container_width=True)
 
-    st.dataframe(
-        pd.DataFrame(history),
-        use_container_width=True
+    csv = history_df.to_csv(index=False).encode("utf-8")
+
+    st.download_button(
+        "Download Feedback Report (CSV)",
+        data=csv,
+        file_name="customer_feedback_report.csv",
+        mime="text/csv"
     )
 
-else:
-    st.info("Analyze some reviews to see your dashboard.")
+    if st.button("Clear History"):
+        st.session_state.history = []
+        st.rerun()
 
 st.divider()
 
-st.caption(
-    "Customer Feedback Analyzer | MCA AIML Mini Project"
+# ---------------- MODEL COMPARISON ----------------
+st.subheader("🤖 Machine Learning Model Comparison")
+
+st.dataframe(performance, use_container_width=True)
+
+fig, ax = plt.subplots()
+performance.set_index("Model")[
+    ["Accuracy", "Precision", "Recall", "F1 Score"]
+].plot(kind="bar", ax=ax)
+
+ax.set_ylabel("Score (%)")
+ax.set_ylim(0, 100)
+ax.set_title("Model Performance Comparison")
+plt.xticks(rotation=0)
+st.pyplot(fig)
+plt.close(fig)
+
+# ---------------- CONFUSION MATRIX ----------------
+st.subheader("Confusion Matrix")
+
+fig, ax = plt.subplots()
+sns.heatmap(
+    cm,
+    annot=True,
+    fmt="d",
+    cmap="Blues",
+    xticklabels=["Negative", "Positive"],
+    yticklabels=["Negative", "Positive"],
+    ax=ax
 )
+
+ax.set_xlabel("Predicted Sentiment")
+ax.set_ylabel("Actual Sentiment")
+st.pyplot(fig)
+plt.close(fig)
+
+st.caption(
+    "Developed using Python, NLP, TF-IDF, "
+    "Naive Bayes, Logistic Regression and Decision Tree."
+)
+
