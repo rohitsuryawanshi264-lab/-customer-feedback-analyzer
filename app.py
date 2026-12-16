@@ -60,48 +60,46 @@ if "last_result" not in st.session_state:
 # =========================================================
 # CUSTOM STYLING
 # =========================================================
+
 st.markdown(
     """
     <style>
     .stApp {
         background-color: #F5F7FB;
     }
+
     [data-testid="stSidebar"] {
-        background-color: #14243A;
+        background-color: #FFFFFF;
     }
+
     [data-testid="stSidebar"] * {
-        color: #F4F7FB;
+        color: #243247;
     }
-    .brand-title {
-        font-size: 30px;
-        font-weight: 800;
-        color: #172B4D;
-        margin-bottom: 0;
+
+    .block-container {
+        padding-top: 2rem;
+        padding-bottom: 2rem;
+        max-width: 1200px;
     }
-    .brand-subtitle {
-        color: #64748B;
-        font-size: 14px;
-        margin-top: 4px;
-    }
-    .section-note {
-        color: #64748B;
-        font-size: 14px;
-    }
+
     div[data-testid="stMetric"] {
-        background: #FFFFFF;
-        border: 1px solid #E5EAF2;
-        padding: 16px;
+        background-color: #FFFFFF;
+        border: 1px solid #E2E8F0;
         border-radius: 12px;
+        padding: 16px;
     }
+
     div.stButton > button,
     div.stDownloadButton > button {
-        border-radius: 9px;
-        font-weight: 600;
+        border-radius: 8px;
+        min-height: 42px;
     }
+
     </style>
     """,
     unsafe_allow_html=True
 )
+
 
 # =========================================================
 # SIDEBAR NAVIGATION
