@@ -61,44 +61,74 @@ if "last_result" not in st.session_state:
 # CUSTOM STYLING
 # =========================================================
 
+
 st.markdown(
     """
     <style>
-    .stApp {
-        background-color: #F5F7FB;
+    /* Main application background */
+    [data-testid="stAppViewContainer"],
+    [data-testid="stMain"],
+    section.main {
+        background-color: #F5F7FB !important;
+        color: #1E293B !important;
     }
 
-    [data-testid="stSidebar"] {
-        background-color: #FFFFFF;
+    /* Main content text */
+    [data-testid="stMain"] .block-container {
+        color: #1E293B !important;
     }
 
-    [data-testid="stSidebar"] * {
-        color: #243247;
+    [data-testid="stMain"] [data-testid="stMarkdownContainer"],
+    [data-testid="stMain"] [data-testid="stMarkdownContainer"] p,
+    [data-testid="stMain"] h1,
+    [data-testid="stMain"] h2,
+    [data-testid="stMain"] h3,
+    [data-testid="stMain"] label,
+    [data-testid="stMain"] [data-testid="stCaptionContainer"] {
+        color: #1E293B !important;
     }
 
-    .block-container {
-        padding-top: 2rem;
-        padding-bottom: 2rem;
-        max-width: 1200px;
+    /* Input fields */
+    [data-testid="stMain"] input,
+    [data-testid="stMain"] textarea,
+    [data-testid="stMain"] [data-baseweb="select"] {
+        background-color: #FFFFFF !important;
+        color: #1E293B !important;
     }
 
-    div[data-testid="stMetric"] {
-        background-color: #FFFFFF;
+    /* Metric cards */
+    [data-testid="stMetric"] {
+        background-color: #FFFFFF !important;
         border: 1px solid #E2E8F0;
         border-radius: 12px;
         padding: 16px;
     }
 
+    [data-testid="stMetricLabel"],
+    [data-testid="stMetricValue"] {
+        color: #1E293B !important;
+    }
+
+    /* Sidebar */
+    [data-testid="stSidebar"] {
+        background-color: #FFFFFF !important;
+    }
+
+    [data-testid="stSidebar"] * {
+        color: #1E293B;
+    }
+
+    /* Buttons */
     div.stButton > button,
     div.stDownloadButton > button {
         border-radius: 8px;
-        min-height: 42px;
+        min-height: 40px;
     }
-
     </style>
     """,
     unsafe_allow_html=True
 )
+
 
 
 # =========================================================
